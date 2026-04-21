@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chamada">
+  <meta name="theme-color" content="#1A3A2A">
+  <meta name="description" content="Lista de chamada para reuniões da Secretaria Musical">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon-192.png">
+
+  <title>Lista de Chamada</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     LOADING OVERLAY
+══════════════════════════════════════ -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Carregando...</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: UPLOAD
+══════════════════════════════════════ -->
+<div class="screen" id="screen-upload">
+
+  <div class="upload-logo">🎵</div>
+
+  <div class="upload-title">Lista de Chamada</div>
+  <div class="upload-subtitle">Secretaria Regional Musical</div>
+
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon">📂</div>
+    <div class="upload-zone-text">Toque em "Abrir planilha"</div>
+    <div class="upload-zone-hint">O arquivo será aberto com permissão para salvar no original</div>
+  </div>
+
+  <button class="upload-btn" id="btnUpload">Abrir planilha</button>
+
+  <div class="upload-progress" id="uploadProgress"></div>
+  <div class="upload-progress visible" id="uploadCapabilityHint" style="display:none"></div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: APP PRINCIPAL
+══════════════════════════════════════ -->
+<div class="screen" id="screen-app">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-icon">🎵</div>
+    <div class="header-text">
+      <h1>Lista de Chamada</h1>
+      <p>Secretaria Regional Musical</p>
+    </div>
+    <div class="header-pill" id="headerBadge">0 presentes</div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="btn-tab-chamada" onclick="switchTab('chamada')">
+      📋 Chamada
+    </button>
+    <button class="tab-btn" id="btn-tab-presenca" onclick="switchTab('presenca')">
+      ✅ Presença
+    </button>
+    <button class="tab-btn" id="btn-tab-arquivo" onclick="switchTab('arquivo')">
+      📂 Arquivo
+    </button>
+  </div>
+
+  <!-- ── TAB: CHAMADA ── -->
+  <div class="tab-content active" id="tab-chamada">
+
+    <!-- Busca & Filtros -->
+    <div class="search-section">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="search"
+          class="search-input"
+          id="searchInput"
+          placeholder="Buscar por nome..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        >
+      </div>
+      <div class="filters-row">
+        <select class="filter-sel" id="filterSetor">
+          <option value="">Todos os setores</option>
+        </select>
+        <select class="filter-sel" id="filterFuncao">
+          <option value="">Todas as funções</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <span class="stats-text" id="statsText">—</span>
+      <button class="btn-sel-all" onclick="toggleSelectAll()">Sel. visíveis</button>
+    </div>
+
+    <!-- Lista -->
+    <div class="list-container" id="chamadaList"></div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="chamadaEmpty" style="display:none">
+      <div class="icon">🔍</div>
+      <h3>Nenhum resultado</h3>
+      <p>Tente outros termos ou filtros</p>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <button class="btn-primary" id="btnAddPresenca" onclick="addToPresenca()" disabled>
+        Selecione participantes
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ── TAB: PRESENÇA ── -->
+  <div class="tab-content" id="tab-presenca">
+
+    <!-- Resumo -->
+    <div class="presenca-summary">
+      <div class="presenca-num" id="presencaNum">0</div>
+      <div class="presenca-label">
+        <h3>Participantes presentes</h3>
+        <p>Reunião em andamento</p>
+      </div>
+    </div>
+
+    <!-- Lista de presentes -->
+    <div class="presenca-list" id="presencaList"></div>
+
+    <!-- Empty -->
+    <div class="empty-state" id="presencaEmpty">
+      <div class="icon">📝</div>
+      <h3>Nenhuma presença marcada</h3>
+      <p>Vá à aba Chamada e adicione participantes</p>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <div class="btn-row">
+        <button class="btn-danger" onclick="clearPresenca()">Limpar</button>
+        <button class="btn-secondary" onclick="exportExcel()">
+          📥 Exportar Excel
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB: ARQUIVO ── -->
+  <div class="tab-content" id="tab-arquivo">
+
+    <div style="padding: 20px 16px; flex: 1; overflow-y: auto;">
+
+      <div style="background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; border: 1px solid var(--border);">
+        <div style="font-size: 13px; color: var(--text-dim); margin-bottom: 4px;">Arquivo carregado</div>
+        <div style="font-size: 15px; font-weight: 600; color: var(--text);" id="arqFileName">—</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="arqStats">—</div>
+      </div>
+
+      <div style="background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; border: 1px solid var(--border);">
+        <div style="font-size: 13px; font-weight: 700; color: var(--gold-light); margin-bottom: 12px; font-family: 'Libre Baskerville', serif;">
+          Como usar o app
+        </div>
+        <div style="font-size: 13px; color: var(--text-dim); line-height: 1.7;">
+          <p style="margin-bottom: 8px;">1. Abra a planilha pelo botão inicial para obter permissão de escrita</p>
+          <p style="margin-bottom: 8px;">2. Na aba <strong style="color:var(--text)">Chamada</strong>, busque e selecione os presentes</p>
+          <p style="margin-bottom: 8px;">3. Toque em <strong style="color:var(--text)">Adicionar à presença</strong></p>
+          <p style="margin-bottom: 8px;">4. Na aba <strong style="color:var(--text)">Presença</strong>, o app salva diretamente no arquivo original</p>
+        </div>
+      </div>
+
+      <div style="background: var(--surface); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border);">
+        <div style="font-size: 13px; font-weight: 700; color: var(--gold-light); margin-bottom: 12px; font-family: 'Libre Baskerville', serif;">
+          Instalar como app
+        </div>
+        <div style="font-size: 13px; color: var(--text-dim); line-height: 1.7;">
+          <p style="margin-bottom: 8px;"><strong style="color:var(--text)">Android (Chrome):</strong> Menu ⋮ → "Adicionar à tela inicial"</p>
+          <p><strong style="color:var(--text)">iPhone (Safari):</strong> Botão compartilhar □ → "Adicionar à Tela de Início"</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Action Bar: Trocar arquivo -->
+    <div class="action-bar">
+      <button class="btn-primary" onclick="trocarArquivo()">
+        📂 Trocar arquivo Excel
+      </button>
+    </div>
+
+  </div>
+
+</div><!-- /screen-app -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+<script>
+  function updateArquivoTab(name) {
+    document.getElementById('arqFileName').textContent = name || '—';
+    document.getElementById('arqStats').textContent =
+      `${allParticipants.length} participantes · ` +
+      `${[...new Set(allParticipants.map(p=>p.setor))].length} setores`;
+  }
+
+  function trocarArquivo() {
+    if (presentes.length > 0) {
+      if (!confirm('Ao trocar o arquivo a lista de presença atual será perdida. Continuar?')) return;
+    }
+    presentes = [];
+    selected.clear();
+    allParticipants = [];
+    originalWorkbookData = null;
+    presencaSheetName = '';
+    workbookFileHandle = null;
+    uploadedFileName = '';
+    updateArquivoTab('');
+    showScreen('upload');
+  }
+</script>
+</body>
+</html>
